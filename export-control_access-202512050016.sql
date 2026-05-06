@@ -198,6 +198,7 @@ CREATE TABLE `user` (
   `FIRST_LAST_NAME` varchar(100) NOT NULL,
   `SECOND_LAST_NAME` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `EMAIL` varchar(255) NOT NULL,
+  `PHONE` varchar(30) DEFAULT NULL,
   `USERNAME` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `IDENTIFICATION` varchar(50) NOT NULL,
   `PASSWORD_HASH` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
@@ -215,7 +216,7 @@ CREATE TABLE `user` (
 
 LOCK TABLES `user` WRITE;
 /*!40000 ALTER TABLE `user` DISABLE KEYS */;
-INSERT INTO `user` VALUES (1,'jon','doe','lorem','ipsum','test@testmail.com','jon.lorem','1223456789','sflkñafñlkjasdñlfkjasdñfklj',1,'2025-10-21 05:21:48'),(2,'Yahir','Esteban','Ramirez','Yela','yeracto@gmail.com','Yahir.Ramirez1006326068','1006326068',NULL,1,'2025-12-02 11:42:16'),(4,'Yahir','Esteban','Ramirez','Yela','yeracto2@gmail.com','Yahir.Ramirez4','100000000',NULL,1,'2025-12-02 11:46:15'),(5,'prueba','','prueba dos','','prueba3@gmail.com','prueba.prueba dos5','1111111111',NULL,1,'2025-12-03 08:16:35'),(21,'prueba',NULL,'prueba dos',NULL,'prueba4@gmail.com','prueba.pruebados21','1111111121',NULL,1,'2025-12-04 11:06:26'),(22,'prueba',NULL,'tres',NULL,'asd@mgali.com','prueba.tres22','123123123',NULL,1,'2025-12-04 11:10:05'),(23,'a',NULL,'a',NULL,'a@a.com','a.a23','111111111',NULL,1,'2025-12-05 08:44:43');
+INSERT INTO `user` VALUES (1,'jon','doe','lorem','ipsum','test@testmail.com',NULL,'jon.lorem','1223456789','sflkñafñlkjasdñlfkjasdñfklj',1,'2025-10-21 05:21:48'),(2,'Yahir','Esteban','Ramirez','Yela','yeracto@gmail.com',NULL,'Yahir.Ramirez1006326068','1006326068',NULL,1,'2025-12-02 11:42:16'),(4,'Yahir','Esteban','Ramirez','Yela','yeracto2@gmail.com',NULL,'Yahir.Ramirez4','100000000',NULL,1,'2025-12-02 11:46:15'),(5,'prueba','','prueba dos','','prueba3@gmail.com',NULL,'prueba.prueba dos5','1111111111',NULL,1,'2025-12-03 08:16:35'),(21,'prueba',NULL,'prueba dos',NULL,'prueba4@gmail.com',NULL,'prueba.pruebados21','1111111121',NULL,1,'2025-12-04 11:06:26'),(22,'prueba',NULL,'tres',NULL,'asd@mgali.com',NULL,'prueba.tres22','123123123',NULL,1,'2025-12-04 11:10:05'),(23,'a',NULL,'a',NULL,'a@a.com',NULL,'a.a23','111111111',NULL,1,'2025-12-05 08:44:43');
 /*!40000 ALTER TABLE `user` ENABLE KEYS */;
 UNLOCK TABLES;
 
