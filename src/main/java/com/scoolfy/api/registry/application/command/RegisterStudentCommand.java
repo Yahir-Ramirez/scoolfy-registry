@@ -1,4 +1,4 @@
-package com.scoolfy.registry.application.command;
+package com.scoolfy.api.registry.application.command;
 
 public record RegisterStudentCommand(
         String firstName,
@@ -7,6 +7,7 @@ public record RegisterStudentCommand(
         String secondLastName,
         String idStudent,
         String email,
+        String phone,
         String grade,
         String group
 ) {

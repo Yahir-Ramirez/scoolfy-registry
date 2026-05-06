@@ -1,9 +1,9 @@
-package com.scoolfy.registry.infrastructure.mapper;
+package com.scoolfy.api.registry.infrastructure.mapper;
 
-import com.scoolfy.registry.application.command.RegisterStudentCommand;
-import com.scoolfy.registry.domain.model.dto.UserDto;
-import com.scoolfy.registry.domain.model.request.RegistryStudentRequest;
-import com.scoolfy.registry.persistence.entity.User;
+import com.scoolfy.api.registry.application.command.RegisterStudentCommand;
+import com.scoolfy.api.registry.domain.model.dto.UserDto;
+import com.scoolfy.api.registry.domain.model.request.RegistryStudentRequest;
+import com.scoolfy.api.registry.persistence.entity.User;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;

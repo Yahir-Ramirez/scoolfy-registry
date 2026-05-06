@@ -1,6 +1,7 @@
-package com.scoolfy.registry.domain.model.request;
+package com.scoolfy.api.registry.domain.model.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.*;
 
 public record RegistryStudentRequest(
@@ -21,6 +22,11 @@ public record RegistryStudentRequest(
         @NonNull
         @NotBlank(message = "El email es obligatorio")
         String email,
+
+        @NonNull
+        @NotBlank(message = "El teléfono es obligatorio")
+        @Pattern(regexp = "^[+()\\-\\s\\d]+$", message = "El teléfono contiene caracteres inválidos")
+        String phone,
 
         @NonNull
         @NotBlank(message = "El grado es obligatorio")
