@@ -31,7 +31,8 @@ public class RegistryController {
                 normalize(request.email()),
                 normalize(request.phone()),
                 normalize(request.grade()),
-                normalize(request.group())
+                normalize(request.group()),
+                request.fingerprints()
         );
 
         RegisteredStudentDto result = registerStudentIncoming.registerStudent(cmd);

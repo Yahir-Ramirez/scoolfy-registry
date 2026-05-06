@@ -1,5 +1,9 @@
 package com.scoolfy.api.registry.application.command;
 
+import com.scoolfy.api.registry.domain.model.request.FingerprintCapture;
+
+import java.util.List;
+
 public record RegisterStudentCommand(
         String firstName,
         String secondName,
@@ -9,6 +13,7 @@ public record RegisterStudentCommand(
         String email,
         String phone,
         String grade,
-        String group
+        String group,
+        List<FingerprintCapture> fingerprints
 ) {
 }

@@ -35,6 +35,7 @@ public interface StudentMapper {
     @Mapping(target = "idStudent", source = "idUser.identification")
     @Mapping(target = "grade", source = "gradeGroup.gradeUnit")
     @Mapping(target = "group", source = "gradeGroup.groupUnit")
+    @Mapping(target = "fingerprints", expression = "java(java.util.List.of())")
     RegistryStudentRequest toRequest(Student student);
 
     List<RegistryStudentRequest> toRequestList(List<Student> students);
