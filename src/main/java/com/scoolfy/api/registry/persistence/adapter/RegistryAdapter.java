@@ -14,8 +14,10 @@ import com.scoolfy.api.registry.persistence.entity.User;
 import com.scoolfy.api.registry.persistence.repository.GradeRepository;
 import com.scoolfy.api.registry.persistence.repository.StudentRepository;
 import com.scoolfy.api.registry.persistence.repository.UserRepository;
+import com.scoolfy.api.registry.persistence.error.StudentAlreadyExistsException;
 import com.scoolfy.api.registry.util.FingerPrintMatcherUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
@@ -44,7 +46,11 @@ public class RegistryAdapter implements RegisterStudentPort {
 
         // Crear Usuario
         User user = userMapper.toEntity(cmd);
-        user = userRepository.save(user);
+        try {
+            user = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException ex) {
+            throw new StudentAlreadyExistsException(duplicateUserMessage(ex));
+        }
 
         String username = createUserName(cmd.firstName(), cmd.firstLastName(), user.getId().toString());
         int isUpdated = userRepository.updateUserName(username, user.getId());
@@ -98,5 +104,16 @@ public class RegistryAdapter implements RegisterStudentPort {
     private byte[] decodeBase64Png(final String value) {
         String content = value.contains(",") ? value.substring(value.indexOf(',') + 1) : value;
         return Base64.getDecoder().decode(content);
+    }
+
+    private String duplicateUserMessage(final DataIntegrityViolationException ex) {
+        String message = ex.getMostSpecificCause().getMessage();
+        if (message != null && message.contains("EMAIL")) {
+            return "El email ingresado ya existe";
+        }
+        if (message != null && message.contains("IDENTIFICATION")) {
+            return "El NUIP ingresado ya existe";
+        }
+        return "El estudiante ya existe por un campo único";
     }
 }
