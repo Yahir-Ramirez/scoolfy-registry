@@ -60,6 +60,7 @@ CREATE TABLE `fingerprint` (
   `ID_USER` int NOT NULL,
   `finger` tinytext,
   `template` tinytext NOT NULL,
+  `TEMPLATE_IMAGE` longblob,
   `REGISTRY_DATE` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`ID`),
   KEY `ID_USER` (`ID_USER`),
@@ -73,7 +74,7 @@ CREATE TABLE `fingerprint` (
 
 LOCK TABLES `fingerprint` WRITE;
 /*!40000 ALTER TABLE `fingerprint` DISABLE KEYS */;
-INSERT INTO `fingerprint` VALUES (1,1,'pulgar_derecho','qa','2025-10-21 00:22:55'),(2,1,'indice_derecho','qa2','2025-10-21 00:25:37');
+INSERT INTO `fingerprint` VALUES (1,1,'pulgar_derecho','qa',NULL,'2025-10-21 00:22:55'),(2,1,'indice_derecho','qa2',NULL,'2025-10-21 00:25:37');
 /*!40000 ALTER TABLE `fingerprint` ENABLE KEYS */;
 UNLOCK TABLES;
 
