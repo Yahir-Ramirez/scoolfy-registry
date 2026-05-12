@@ -1,4 +1,4 @@
-package com.scoolfy.registry.persistence.entity;
+package com.scoolfy.api.registry.persistence.entity;
 
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -29,7 +29,11 @@ public class Fingerprint {
 
     @Lob
     @Column(name = "TEMPLATE", nullable = false)
-    private String template;
+    private byte[] template;
+
+    @Lob
+    @Column(name = "TEMPLATE_IMAGE", nullable = true)
+    private byte[] template_image;
 
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "REGISTRY_DATE")

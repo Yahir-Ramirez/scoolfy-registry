@@ -1,4 +1,4 @@
-package com.scoolfy.registry.domain.model.dto;
+package com.scoolfy.api.registry.domain.model.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,6 +18,7 @@ public class UserDto {
     private String firstLastName;
     private String secondLastName;
     private String email;
+    private String phone;
     private String username;
     private String identification;
     private String passwordHash;

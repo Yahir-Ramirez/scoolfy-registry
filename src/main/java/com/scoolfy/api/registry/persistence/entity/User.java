@@ -1,4 +1,4 @@
-package com.scoolfy.registry.persistence.entity;
+package com.scoolfy.api.registry.persistence.entity;
 
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -34,6 +34,9 @@ public class User {
 
     @Column(name = "EMAIL", nullable = false)
     private String email;
+
+    @Column(name = "PHONE", length = 30, nullable = true)
+    private String phone;
 
     @Column(name = "USERNAME", nullable = true, length = 50)
     private String username;

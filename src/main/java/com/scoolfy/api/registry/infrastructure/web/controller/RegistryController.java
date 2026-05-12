@@ -1,13 +1,11 @@
-package com.scoolfy.registry.infrastructure.web.controller;
+package com.scoolfy.api.registry.infrastructure.web.controller;
 
-import com.scoolfy.registry.application.command.RegisterStudentCommand;
-import com.scoolfy.registry.application.dto.RegisteredStudentDto;
-import com.scoolfy.registry.application.port.in.RegisterStudentIncoming;
-import com.scoolfy.registry.domain.model.request.RegistryStudentRequest;
-import com.scoolfy.registry.persistence.entity.Student;
+import com.scoolfy.api.registry.application.command.RegisterStudentCommand;
+import com.scoolfy.api.registry.application.dto.RegisteredStudentDto;
+import com.scoolfy.api.registry.application.port.in.RegisterStudentIncoming;
+import com.scoolfy.api.registry.domain.model.request.RegistryStudentRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,8 +29,10 @@ public class RegistryController {
                 normalize(request.secondLastName()),
                 normalize(request.idStudent()),
                 normalize(request.email()),
+                normalize(request.phone()),
                 normalize(request.grade()),
-                normalize(request.group())
+                normalize(request.group()),
+                request.fingerprints()
         );
 
         RegisteredStudentDto result = registerStudentIncoming.registerStudent(cmd);
