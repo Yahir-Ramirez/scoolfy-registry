@@ -10,6 +10,11 @@ import java.util.Optional;
 
 public class FingerPrintMatcherUtil {
 
+    /**
+     * Synthetic row marker for the enrolled template used during fast identification.
+     */
+    public static final int CONSOLIDATED_SAMPLE_INDEX = 99;
+
     private FingerPrintMatcherUtil() {
         /*
          * Private Constructor for Utility Class.

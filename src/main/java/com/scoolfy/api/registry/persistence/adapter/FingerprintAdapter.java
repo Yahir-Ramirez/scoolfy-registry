@@ -20,13 +20,24 @@ public class FingerprintAdapter implements FingerprintPort {
     private final GradeRepository gradeRepository;
 
     @Override
-    public void save(final User user, final String finger, final byte[] template, final byte[] templateImage) {
+    public void saveSample(final User user, final String finger, final int sampleIndex, final byte[] template, final byte[] templateImage) {
         Fingerprint fingerprint = new Fingerprint();
         fingerprint.setIdUser(user);
         fingerprint.setFinger(finger);
+        fingerprint.setSampleIndex(sampleIndex);
         fingerprint.setTemplate(template);
-        fingerprint.setTemplate_image(templateImage);
+        fingerprint.setTemplateImage(templateImage);
         fingerprintRepository.save(fingerprint);
+    }
+
+    @Override
+    public void saveConsolidated(final User user, final String finger, final byte[] enrolledTemplate) {
+        saveSample(user, finger, FingerPrintMatcherUtil.CONSOLIDATED_SAMPLE_INDEX, enrolledTemplate, null);
+    }
+
+    @Override
+    public void deleteByUser(final User user) {
+        fingerprintRepository.deleteByIdUser(user);
     }
 
     @Override

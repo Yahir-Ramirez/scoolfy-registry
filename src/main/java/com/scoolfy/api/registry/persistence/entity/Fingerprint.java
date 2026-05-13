@@ -1,5 +1,6 @@
 package com.scoolfy.api.registry.persistence.entity;
 
+import com.scoolfy.api.registry.persistence.converter.ByteArrayBase64Converter;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,17 +24,21 @@ public class Fingerprint {
     @JoinColumn(name = "ID_USER", nullable = false)
     private User idUser;
 
-    @Lob
-    @Column(name = "FINGER")
+    @Column(name = "FINGER", length = 30, nullable = false)
     private String finger;
 
+    @ColumnDefault("0")
+    @Column(name = "SAMPLE_INDEX", nullable = false)
+    private Integer sampleIndex;
+
     @Lob
-    @Column(name = "TEMPLATE", nullable = false)
+    @Convert(converter = ByteArrayBase64Converter.class)
+    @Column(name = "TEMPLATE", nullable = false, columnDefinition = "MEDIUMTEXT")
     private byte[] template;
 
     @Lob
-    @Column(name = "TEMPLATE_IMAGE", nullable = true)
-    private byte[] template_image;
+    @Column(name = "TEMPLATE_IMAGE", nullable = true, columnDefinition = "MEDIUMBLOB")
+    private byte[] templateImage;
 
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "REGISTRY_DATE")

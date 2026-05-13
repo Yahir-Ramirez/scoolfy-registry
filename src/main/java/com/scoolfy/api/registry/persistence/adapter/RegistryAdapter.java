@@ -96,8 +96,22 @@ public class RegistryAdapter implements RegisterStudentPort {
                     .map(this::decodeBase64Png)
                     .toList();
 
-            byte[] template = FingerPrintMatcherUtil.enrollTemplate(samples.toArray(byte[][]::new));
-            fingerprintPort.save(user, capture.getFinger(), template, samples.getFirst());
+            for (int i = 0; i < samples.size(); i++) {
+                byte[] sample = samples.get(i);
+                fingerprintPort.saveSample(
+                        user,
+                        capture.getFinger(),
+                        i,
+                        FingerPrintMatcherUtil.extractTemplate(sample),
+                        sample
+                );
+            }
+
+            fingerprintPort.saveConsolidated(
+                    user,
+                    capture.getFinger(),
+                    FingerPrintMatcherUtil.enrollTemplate(samples.toArray(byte[][]::new))
+            );
         }
     }
 
