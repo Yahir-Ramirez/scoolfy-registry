@@ -21,4 +21,7 @@ public interface FingerprintRepository extends JpaRepository<Fingerprint, Long> 
     @Modifying
     @Query("delete from Fingerprint f where f.idUser = :user")
     void deleteByIdUser(@Param("user") User user);
+
+    @Query("SELECT DISTINCT f.finger FROM Fingerprint f WHERE f.idUser.id = :userId")
+    List<String> findDistinctFingersByUserId(@Param("userId") Integer userId);
 }

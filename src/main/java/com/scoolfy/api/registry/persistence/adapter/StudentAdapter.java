@@ -3,22 +3,23 @@ package com.scoolfy.api.registry.persistence.adapter;
 import com.scoolfy.api.registry.access.persistence.repository.AccessLogRepository;
 import com.scoolfy.api.registry.application.dto.PageResponse;
 import com.scoolfy.api.registry.application.dto.RegisteredStudentDto;
+import com.scoolfy.api.registry.application.dto.StudentDetailDto;
+import com.scoolfy.api.registry.application.dto.StudentSummaryDto;
 import com.scoolfy.api.registry.constant.Constant;
 import com.scoolfy.api.registry.domain.error.DomainException;
 import com.scoolfy.api.registry.domain.error.ResourceNotFoundException;
 import com.scoolfy.api.registry.domain.model.request.FingerprintCapture;
-import com.scoolfy.api.registry.domain.model.request.RegistryStudentRequest;
 import com.scoolfy.api.registry.domain.model.request.RegistryStudentUpdateRequest;
 import com.scoolfy.api.registry.domain.port.out.DeleteStudentPort;
 import com.scoolfy.api.registry.domain.port.out.FingerprintPort;
 import com.scoolfy.api.registry.domain.port.out.GetAllStudentsPort;
 import com.scoolfy.api.registry.domain.port.out.GetStudentByIdPort;
 import com.scoolfy.api.registry.domain.port.out.UpdateStudentPort;
-import com.scoolfy.api.registry.infrastructure.mapper.StudentMapper;
 import com.scoolfy.api.registry.persistence.entity.Grade;
 import com.scoolfy.api.registry.persistence.entity.Student;
 import com.scoolfy.api.registry.persistence.entity.User;
 import com.scoolfy.api.registry.persistence.error.StudentAlreadyExistsException;
+import com.scoolfy.api.registry.persistence.repository.FingerprintRepository;
 import com.scoolfy.api.registry.persistence.repository.GradeRepository;
 import com.scoolfy.api.registry.persistence.repository.StudentRepository;
 import com.scoolfy.api.registry.persistence.repository.UserRepository;
@@ -41,19 +42,34 @@ public class StudentAdapter implements GetAllStudentsPort, GetStudentByIdPort, U
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
     private final GradeRepository gradeRepository;
+    private final FingerprintRepository fingerprintRepository;
     private final FingerprintPort fingerprintPort;
     private final AccessLogRepository accessLogRepository;
-    private final StudentMapper mapper;
 
     @Override
-    public PageResponse<RegistryStudentRequest> getAll(final int page, final int size, final String search) {
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("id").ascending());
-        return PageResponse.of(studentRepository.search(search, pageable).map(mapper::toRequest));
+    public PageResponse<StudentSummaryDto> getAll(
+            final int page,
+            final int size,
+            final String search,
+            final List<String> grades,
+            final List<String> groups,
+            final Boolean active,
+            final String sortBy,
+            final String sortDir
+    ) {
+        Sort.Direction direction = "desc".equals(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Sort sort = "nuip".equals(sortBy)
+                ? Sort.by(direction, "idUser.identification")
+                : Sort.by(direction, "idUser.firstLastName", "idUser.firstName");
+        PageRequest pageable = PageRequest.of(page, size, sort);
+        return PageResponse.of(studentRepository.searchAdvanced(search, grades, groups, active, pageable).map(this::toSummary));
     }
 
     @Override
-    public RegistryStudentRequest getById(final Integer id) {
-        return mapper.toRequest(findStudent(id));
+    public StudentDetailDto getById(final Integer id) {
+        Student student = findStudent(id);
+        List<String> fingers = fingerprintRepository.findDistinctFingersByUserId(student.getIdUser().getId());
+        return toDetail(student, fingers);
     }
 
     @Override
@@ -112,6 +128,44 @@ public class StudentAdapter implements GetAllStudentsPort, GetStudentByIdPort, U
     private Student findStudent(final Integer id) {
         return studentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontro el estudiante"));
+    }
+
+    private StudentSummaryDto toSummary(final Student student) {
+        User user = student.getIdUser();
+        Grade grade = student.getGradeGroup();
+        return new StudentSummaryDto(
+                student.getId(),
+                user.getFirstName(),
+                user.getSecondName(),
+                user.getFirstLastName(),
+                user.getSecondLastName(),
+                user.getIdentification(),
+                user.getEmail(),
+                user.getPhone(),
+                grade.getGradeUnit(),
+                grade.getGroupUnit(),
+                user.getActive()
+        );
+    }
+
+    private StudentDetailDto toDetail(final Student student, final List<String> fingers) {
+        User user = student.getIdUser();
+        Grade grade = student.getGradeGroup();
+        return new StudentDetailDto(
+                student.getId(),
+                user.getFirstName(),
+                user.getSecondName(),
+                user.getFirstLastName(),
+                user.getSecondLastName(),
+                user.getIdentification(),
+                user.getEmail(),
+                user.getPhone(),
+                grade.getGradeUnit(),
+                grade.getGroupUnit(),
+                user.getActive(),
+                fingers,
+                user.getCreatedAt()
+        );
     }
 
     private void saveFingerprints(final User user, final List<FingerprintCapture> fingerprints) {

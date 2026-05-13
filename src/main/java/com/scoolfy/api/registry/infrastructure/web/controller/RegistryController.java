@@ -2,9 +2,13 @@ package com.scoolfy.api.registry.infrastructure.web.controller;
 
 import com.scoolfy.api.registry.application.command.RegisterStudentCommand;
 import com.scoolfy.api.registry.application.dto.PageResponse;
+import com.scoolfy.api.registry.application.dto.RegistrySummaryDto;
 import com.scoolfy.api.registry.application.dto.RegisteredStudentDto;
+import com.scoolfy.api.registry.application.dto.StudentDetailDto;
+import com.scoolfy.api.registry.application.dto.StudentSummaryDto;
 import com.scoolfy.api.registry.application.port.in.DeleteStudentIncoming;
 import com.scoolfy.api.registry.application.port.in.GetAllStudentsIncoming;
+import com.scoolfy.api.registry.application.port.in.GetRegistrySummaryIncoming;
 import com.scoolfy.api.registry.application.port.in.GetStudentByIdIncoming;
 import com.scoolfy.api.registry.application.port.in.RegisterStudentIncoming;
 import com.scoolfy.api.registry.application.port.in.UpdateStudentIncoming;
@@ -16,6 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RequiredArgsConstructor
 @RequestMapping("/registry")
 @RestController(value = "registryController")
@@ -26,6 +32,7 @@ public class RegistryController {
     private final GetStudentByIdIncoming getStudentByIdIncoming;
     private final UpdateStudentIncoming updateStudentIncoming;
     private final DeleteStudentIncoming deleteStudentIncoming;
+    private final GetRegistrySummaryIncoming getRegistrySummaryIncoming;
 
     @PostMapping(consumes = "application/json")
     public ResponseEntity<RegisteredStudentDto> registry(@Valid @RequestBody final RegistryStudentRequest request) {
@@ -48,16 +55,35 @@ public class RegistryController {
     }
 
     @GetMapping
-    public ResponseEntity<PageResponse<RegistryStudentRequest>> getAll(
+    public ResponseEntity<PageResponse<StudentSummaryDto>> getAll(
             @RequestParam(defaultValue = "0") final int page,
             @RequestParam(defaultValue = "20") final int size,
-            @RequestParam(required = false) final String search
+            @RequestParam(required = false) final String search,
+            @RequestParam(required = false) final List<String> grades,
+            @RequestParam(required = false) final List<String> groups,
+            @RequestParam(required = false) final List<String> status,
+            @RequestParam(defaultValue = "name") final String sortBy,
+            @RequestParam(defaultValue = "asc") final String sortDir
     ) {
-        return ResponseEntity.ok(getAllStudentsIncoming.getAll(page, size, search));
+        return ResponseEntity.ok(getAllStudentsIncoming.getAll(
+                page,
+                size,
+                search,
+                grades,
+                groups,
+                status,
+                sortBy,
+                sortDir
+        ));
+    }
+
+    @GetMapping("/summary")
+    public ResponseEntity<RegistrySummaryDto> getSummary() {
+        return ResponseEntity.ok(getRegistrySummaryIncoming.getSummary());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<RegistryStudentRequest> getById(@PathVariable final Integer id) {
+    public ResponseEntity<StudentDetailDto> getById(@PathVariable final Integer id) {
         return ResponseEntity.ok(getStudentByIdIncoming.getById(id));
     }
 
