@@ -18,6 +18,7 @@ import com.scoolfy.api.registry.persistence.entity.Grade;
 import com.scoolfy.api.registry.persistence.entity.Student;
 import com.scoolfy.api.registry.persistence.entity.User;
 import com.scoolfy.api.registry.util.FingerPrintMatcherUtil;
+import com.scoolfy.api.registry.util.FingerprintMatchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,12 +41,13 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
     private final AccessCheckInPort accessCheckInPort;
     private final ListAttendanceLogsPort listAttendanceLogsPort;
     private final GetStudentAttendanceHistoryPort getStudentAttendanceHistoryPort;
+    private final FingerprintMatchService fingerprintMatchService;
 
     @Override
     @Transactional
     public AccessCheckInResponse checkIn(final AccessCheckInRequest request) {
         byte[] capturedTemplate = FingerPrintMatcherUtil.extractTemplate(decodeBase64Png(request.fingerprintSample()));
-        Integer studentId = FingerPrintMatcherUtil.identifyFingerprint(
+        Integer studentId = fingerprintMatchService.identify(
                         capturedTemplate,
                         accessCheckInPort.loadConsolidatedCandidates(request.grade(), request.group())
                 )
