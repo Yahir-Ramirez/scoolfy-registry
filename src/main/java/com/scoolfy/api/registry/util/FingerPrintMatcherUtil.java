@@ -61,6 +61,7 @@ public class FingerPrintMatcherUtil {
     public record Subject(int studentId, FingerprintTemplate template) {
     }
 
+    @Deprecated(forRemoval = true)
     public static Optional<Integer> identifyFingerprint(final byte[] capturedTemplateBytes, final List<Subject> candidates) {
         FingerprintTemplate probe = new FingerprintTemplate(capturedTemplateBytes);
 
@@ -77,8 +78,8 @@ public class FingerPrintMatcherUtil {
             }
         }
 
-        double THRESHOLD = 40.0;
-        return bestScore >= THRESHOLD
+        double threshold = 40.0;
+        return bestScore >= threshold
                 ? Optional.of(bestStudentId)
                 : Optional.empty();
     }
