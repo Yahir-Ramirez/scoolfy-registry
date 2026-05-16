@@ -79,6 +79,12 @@ Incluye manejo para:
 mvn spring-boot:run
 ```
 
+## Variables de entorno
+
+| Variable | Default | Descripcion |
+| --- | --- | --- |
+| DEFAULT_CAMPUS_ID | 1 | Id de la sede a la que se asocian nuevos estudiantes. |
+
 ## 📦 Tecnologías
 
 - Java 17
