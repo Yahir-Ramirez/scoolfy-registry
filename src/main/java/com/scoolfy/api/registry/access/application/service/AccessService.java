@@ -18,7 +18,7 @@ import com.scoolfy.api.registry.persistence.entity.Grade;
 import com.scoolfy.api.registry.persistence.entity.Student;
 import com.scoolfy.api.registry.persistence.entity.User;
 import com.scoolfy.api.registry.util.FingerPrintMatcherUtil;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,18 +28,29 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsIncoming, GetStudentAttendanceHistoryIncoming {
 
     private static final ZoneId ACCESS_ZONE = ZoneId.of("America/Bogota");
     private static final int ON_TIME_TOLERANCE_MINUTES = 15;
 
+    private final String threshold;
     private final AccessCheckInPort accessCheckInPort;
     private final ListAttendanceLogsPort listAttendanceLogsPort;
     private final GetStudentAttendanceHistoryPort getStudentAttendanceHistoryPort;
+
+
+    public AccessService(@Value("${scoolfy.registry.biometric-threshold}") String threshold,
+                         AccessCheckInPort accessCheckInPort, ListAttendanceLogsPort listAttendanceLogsPort,
+                         GetStudentAttendanceHistoryPort getStudentAttendanceHistoryPort) {
+        this.threshold = threshold;
+        this.accessCheckInPort = accessCheckInPort;
+        this.listAttendanceLogsPort = listAttendanceLogsPort;
+        this.getStudentAttendanceHistoryPort = getStudentAttendanceHistoryPort;
+    }
 
     @Override
     @Transactional
@@ -47,7 +58,8 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
         byte[] capturedTemplate = FingerPrintMatcherUtil.extractTemplate(decodeBase64Png(request.fingerprintSample()));
         Integer studentId = FingerPrintMatcherUtil.identifyFingerprint(
                         capturedTemplate,
-                        accessCheckInPort.loadConsolidatedCandidates(request.grade(), request.group())
+                        accessCheckInPort.loadConsolidatedCandidates(request.grade(), request.group()),
+                        Integer.parseInt(threshold)
                 )
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontro coincidencia biometrica"));
 
@@ -94,7 +106,7 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
         String safeSortBy = "name".equalsIgnoreCase(sortBy) ? "name" : "time";
         String safeSortDir = "asc".equalsIgnoreCase(sortDir) ? "asc" : "desc";
         int safePage = Math.max(page, 0);
-        int safeSize = Math.min(Math.max(size, 1), 200);
+        int safeSize = Math.clamp(size, Math.max(size, 1), 200);
 
         return listAttendanceLogsPort.listAttendance(
                 safeDate,
@@ -112,7 +124,7 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
     @Transactional(readOnly = true)
     public List<AttendanceHistoryEntryDto> getHistory(final Integer studentId, final int days, final int limit) {
         int safeDays = Math.max(days, 1);
-        int safeLimit = Math.min(Math.max(limit, 1), 100);
+        int safeLimit = Math.clamp(limit, Math.max(limit, 1), 100);
 
         accessCheckInPort.findStudent(studentId);
 
@@ -149,13 +161,13 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
 
     private List<AccessStatus> mapTiming(final List<String> timing) {
         if (timing == null || timing.isEmpty()) {
-            return null;
+            return Collections.emptyList();
         }
 
-        boolean wantsOnTime = timing.stream().anyMatch(value -> "ontime".equalsIgnoreCase(value));
-        boolean wantsLate = timing.stream().anyMatch(value -> "late".equalsIgnoreCase(value));
+        boolean wantsOnTime = timing.stream().anyMatch("ontime"::equalsIgnoreCase);
+        boolean wantsLate = timing.stream().anyMatch("late"::equalsIgnoreCase);
         if (wantsOnTime == wantsLate) {
-            return null;
+            return Collections.emptyList();
         }
 
         List<AccessStatus> statuses = new ArrayList<>();

@@ -33,6 +33,13 @@ out/
 /nbdist/
 /.nb-gradle/
 
+# Swarm - Agentes
+/.swarm/*
+*.rvf**
+
+# Ruflo db vector
+ruvector.db
+
 ### VS Code ###
 .vscode/
 .claude-flow/
