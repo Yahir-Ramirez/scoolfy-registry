@@ -4,6 +4,7 @@ import com.machinezoo.sourceafis.FingerprintImage;
 import com.machinezoo.sourceafis.FingerprintImageOptions;
 import com.machinezoo.sourceafis.FingerprintMatcher;
 import com.machinezoo.sourceafis.FingerprintTemplate;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,11 +16,15 @@ public class FingerPrintMatcherUtil {
      */
     public static final int CONSOLIDATED_SAMPLE_INDEX = 99;
 
+    @Value("${scoolfy.registry.biometric-threshold}")
+    private double THRESHOLD;
+
     private FingerPrintMatcherUtil() {
         /*
          * Private Constructor for Utility Class.
          */
     }
+
 
     public static byte[] extractTemplate(final byte[] fingerprintImageBytes) {
         return createTemplate(fingerprintImageBytes).toByteArray();
@@ -61,7 +66,8 @@ public class FingerPrintMatcherUtil {
     public record Subject(int studentId, FingerprintTemplate template) {
     }
 
-    public static Optional<Integer> identifyFingerprint(final byte[] capturedTemplateBytes, final List<Subject> candidates) {
+    public static Optional<Integer> identifyFingerprint(final byte[] capturedTemplateBytes, final List<Subject> candidates,
+                                                        final int threshold) {
         FingerprintTemplate probe = new FingerprintTemplate(capturedTemplateBytes);
 
         FingerprintMatcher matcher = new FingerprintMatcher(probe);
@@ -77,8 +83,7 @@ public class FingerPrintMatcherUtil {
             }
         }
 
-        double THRESHOLD = 40.0;
-        return bestScore >= THRESHOLD
+        return bestScore >= threshold
                 ? Optional.of(bestStudentId)
                 : Optional.empty();
     }
