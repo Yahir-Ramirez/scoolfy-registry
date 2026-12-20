@@ -164,7 +164,8 @@ public class StudentAdapter implements GetAllStudentsPort, GetStudentByIdPort, U
                 grade.getGroupUnit(),
                 user.getActive(),
                 fingers,
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                null
         );
     }
 

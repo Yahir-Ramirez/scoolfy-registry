@@ -1,5 +1,7 @@
 package com.scoolfy.api.registry.domain.model.request;
 
+import com.scoolfy.api.registry.consent.application.BiometricConsentRequest;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -46,9 +48,14 @@ public record RegistryStudentRequest(
         @Pattern(regexp = "^[1-4]$", message = "El grupo debe estar entre 1 y 4")
         String group,
 
-        @NotEmpty
-        @Size(min = 3, max = 3)
+        @Size(max = 3, message = "Se permiten como maximo 3 huellas")
         @Valid
-        List<FingerprintCapture> fingerprints
+        List<FingerprintCapture> fingerprints,
+
+        /*
+         * Autorizacion del tratamiento de la huella. Si falta, se responde 422 CONSENT_REQUIRED.
+         */
+        @Valid
+        BiometricConsentRequest consent
 ) {
 }

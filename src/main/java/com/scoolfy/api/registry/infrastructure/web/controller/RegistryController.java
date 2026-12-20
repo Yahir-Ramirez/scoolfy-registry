@@ -18,6 +18,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -35,7 +36,8 @@ public class RegistryController {
     private final GetRegistrySummaryIncoming getRegistrySummaryIncoming;
 
     @PostMapping(consumes = "application/json")
-    public ResponseEntity<RegisteredStudentDto> registry(@Valid @RequestBody final RegistryStudentRequest request) {
+    public ResponseEntity<RegisteredStudentDto> registry(@Valid @RequestBody final RegistryStudentRequest request,
+                                                         final Authentication authentication) {
         RegisterStudentCommand cmd = new RegisterStudentCommand(
                 normalize(request.firstName()),
                 normalize(request.secondName()),
@@ -46,7 +48,9 @@ public class RegistryController {
                 normalize(request.phone()),
                 normalize(request.grade()),
                 normalize(request.group()),
-                request.fingerprints()
+                request.fingerprints() == null ? List.of() : request.fingerprints(),
+                request.consent(),
+                authentication.getName()
         );
 
         RegisteredStudentDto result = registerStudentIncoming.registerStudent(cmd);
