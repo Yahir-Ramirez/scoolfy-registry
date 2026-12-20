@@ -18,6 +18,8 @@ public interface FingerprintRepository extends JpaRepository<Fingerprint, Long> 
 
     List<Fingerprint> findBySampleIndex(Integer sampleIndex);
 
+    boolean existsByIdUser(User user);
+
     @Modifying
     @Query("delete from Fingerprint f where f.idUser = :user")
     void deleteByIdUser(@Param("user") User user);

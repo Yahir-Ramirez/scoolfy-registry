@@ -11,9 +11,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Optional;
 import java.util.List;
 
 public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
+    Optional<AccessLog> findByStudentIdAndEntryDate(Integer studentId, LocalDate entryDate);
+
     @Modifying
     @Query("delete from AccessLog a where a.student = :student")
     void deleteByStudent(@Param("student") Student student);
