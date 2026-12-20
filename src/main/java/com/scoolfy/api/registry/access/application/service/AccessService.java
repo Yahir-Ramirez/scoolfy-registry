@@ -188,6 +188,7 @@ public class AccessService implements AccessCheckInIncoming, ManualCheckInIncomi
             final List<String> grades,
             final List<String> groups,
             final List<String> timing,
+            final EntryMethod method,
             final String sortBy,
             final String sortDir,
             final int page,
@@ -196,7 +197,9 @@ public class AccessService implements AccessCheckInIncoming, ManualCheckInIncomi
         LocalDate safeDate = date != null ? date : LocalDate.now(ACCESS_ZONE);
         List<String> safeGrades = (grades == null || grades.isEmpty()) ? null : grades;
         List<String> safeGroups = (groups == null || groups.isEmpty()) ? null : groups;
-        List<AccessStatus> safeStatuses = mapTiming(timing);
+        List<AccessStatus> mappedStatuses = mapTiming(timing);
+        // Lista vacia = sin filtro; un IN () vacio en JPQL no devolveria filas.
+        List<AccessStatus> safeStatuses = mappedStatuses.isEmpty() ? null : mappedStatuses;
         String safeSortBy = "name".equalsIgnoreCase(sortBy) ? "name" : "time";
         String safeSortDir = "asc".equalsIgnoreCase(sortDir) ? "asc" : "desc";
         int safePage = Math.max(page, 0);
@@ -207,6 +210,7 @@ public class AccessService implements AccessCheckInIncoming, ManualCheckInIncomi
                 safeGrades,
                 safeGroups,
                 safeStatuses,
+                method,
                 safeSortBy,
                 safeSortDir,
                 safePage,

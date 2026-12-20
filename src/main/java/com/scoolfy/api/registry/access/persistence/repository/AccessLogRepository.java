@@ -1,6 +1,7 @@
 package com.scoolfy.api.registry.access.persistence.repository;
 
 import com.scoolfy.api.registry.access.domain.model.AccessStatus;
+import com.scoolfy.api.registry.access.domain.model.EntryMethod;
 import com.scoolfy.api.registry.access.persistence.entity.AccessLog;
 import com.scoolfy.api.registry.persistence.entity.Student;
 import org.springframework.data.domain.Page;
@@ -30,6 +31,7 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
               AND (:grades IS NULL OR g.gradeUnit IN :grades)
               AND (:groups IS NULL OR g.groupUnit IN :groups)
               AND (:statuses IS NULL OR al.status IN :statuses)
+              AND (:method IS NULL OR al.method = :method)
             """)
     Page<AccessLog> search(
             @Param("from") Instant from,
@@ -37,6 +39,7 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
             @Param("grades") List<String> grades,
             @Param("groups") List<String> groups,
             @Param("statuses") List<AccessStatus> statuses,
+            @Param("method") EntryMethod method,
             Pageable pageable
     );
 
@@ -48,6 +51,7 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
               AND (:grades IS NULL OR g.gradeUnit IN :grades)
               AND (:groups IS NULL OR g.groupUnit IN :groups)
               AND (:statuses IS NULL OR al.status IN :statuses)
+              AND (:method IS NULL OR al.method = :method)
             GROUP BY al.status
             """)
     List<Object[]> countByStatus(
@@ -55,7 +59,8 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
             @Param("to") Instant to,
             @Param("grades") List<String> grades,
             @Param("groups") List<String> groups,
-            @Param("statuses") List<AccessStatus> statuses
+            @Param("statuses") List<AccessStatus> statuses,
+            @Param("method") EntryMethod method
     );
 
     @Query("""

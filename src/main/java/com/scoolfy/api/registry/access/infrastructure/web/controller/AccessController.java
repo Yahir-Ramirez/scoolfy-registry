@@ -5,6 +5,7 @@ import com.scoolfy.api.registry.access.application.dto.AttendancePageResponse;
 import com.scoolfy.api.registry.access.application.dto.StudentLookupDto;
 import com.scoolfy.api.registry.access.application.port.in.AccessCheckInIncoming;
 import com.scoolfy.api.registry.access.application.port.in.ManualCheckInIncoming;
+import com.scoolfy.api.registry.access.domain.model.EntryMethod;
 import com.scoolfy.api.registry.access.domain.model.request.ManualCheckInRequest;
 import org.springframework.security.core.Authentication;
 import com.scoolfy.api.registry.access.application.port.in.GetStudentAttendanceHistoryIncoming;
@@ -54,6 +55,7 @@ public class AccessController {
             @RequestParam(required = false) final List<String> grades,
             @RequestParam(required = false) final List<String> groups,
             @RequestParam(required = false) final List<String> timing,
+            @RequestParam(required = false) final EntryMethod method,
             @RequestParam(defaultValue = "time") final String sortBy,
             @RequestParam(defaultValue = "desc") final String sortDir,
             @RequestParam(defaultValue = "0") final int page,
@@ -64,6 +66,7 @@ public class AccessController {
                 grades,
                 groups,
                 timing,
+                method,
                 sortBy,
                 sortDir,
                 page,
