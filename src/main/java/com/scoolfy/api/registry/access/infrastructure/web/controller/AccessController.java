@@ -2,7 +2,11 @@ package com.scoolfy.api.registry.access.infrastructure.web.controller;
 
 import com.scoolfy.api.registry.access.application.dto.AttendanceHistoryEntryDto;
 import com.scoolfy.api.registry.access.application.dto.AttendancePageResponse;
+import com.scoolfy.api.registry.access.application.dto.StudentLookupDto;
 import com.scoolfy.api.registry.access.application.port.in.AccessCheckInIncoming;
+import com.scoolfy.api.registry.access.application.port.in.ManualCheckInIncoming;
+import com.scoolfy.api.registry.access.domain.model.request.ManualCheckInRequest;
+import org.springframework.security.core.Authentication;
 import com.scoolfy.api.registry.access.application.port.in.GetStudentAttendanceHistoryIncoming;
 import com.scoolfy.api.registry.access.application.port.in.ListAttendanceLogsIncoming;
 import com.scoolfy.api.registry.access.domain.model.request.AccessCheckInRequest;
@@ -22,12 +26,26 @@ import java.util.List;
 public class AccessController {
 
     private final AccessCheckInIncoming accessCheckInIncoming;
+    private final ManualCheckInIncoming manualCheckInIncoming;
     private final ListAttendanceLogsIncoming listAttendanceLogsIncoming;
     private final GetStudentAttendanceHistoryIncoming getStudentAttendanceHistoryIncoming;
 
     @PostMapping(value = "/check-in", consumes = "application/json")
     public ResponseEntity<AccessCheckInResponse> checkIn(@Valid @RequestBody final AccessCheckInRequest request) {
         return ResponseEntity.ok(accessCheckInIncoming.checkIn(request));
+    }
+
+    @PostMapping(value = "/manual-check-in", consumes = "application/json")
+    public ResponseEntity<AccessCheckInResponse> manualCheckIn(
+            @Valid @RequestBody final ManualCheckInRequest request,
+            final Authentication authentication
+    ) {
+        return ResponseEntity.ok(manualCheckInIncoming.manualCheckIn(request, authentication.getName()));
+    }
+
+    @GetMapping("/students/search")
+    public ResponseEntity<List<StudentLookupDto>> searchStudents(@RequestParam("q") final String query) {
+        return ResponseEntity.ok(manualCheckInIncoming.searchStudents(query));
     }
 
     @GetMapping("/logs")

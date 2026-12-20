@@ -1,6 +1,17 @@
 package com.scoolfy.api.registry.access.application.service;
 
 import com.scoolfy.api.registry.access.application.dto.AttendancePageResponse;
+import com.scoolfy.api.registry.access.application.dto.StudentLookupDto;
+import com.scoolfy.api.registry.access.application.port.in.ManualCheckInIncoming;
+import com.scoolfy.api.registry.access.domain.model.CheckInResult;
+import com.scoolfy.api.registry.access.domain.model.EntryMethod;
+import com.scoolfy.api.registry.access.domain.model.ManualEntryReason;
+import com.scoolfy.api.registry.access.domain.model.request.ManualCheckInRequest;
+import com.scoolfy.api.registry.access.persistence.entity.AccessLog;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import java.time.Clock;
+import java.util.Optional;
 import com.scoolfy.api.registry.access.application.dto.AttendanceHistoryEntryDto;
 import com.scoolfy.api.registry.access.application.port.in.AccessCheckInIncoming;
 import com.scoolfy.api.registry.access.application.port.in.GetStudentAttendanceHistoryIncoming;
@@ -32,20 +43,32 @@ import java.util.Collections;
 import java.util.List;
 
 @Service
-public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsIncoming, GetStudentAttendanceHistoryIncoming {
+public class AccessService implements AccessCheckInIncoming, ManualCheckInIncoming, ListAttendanceLogsIncoming,
+        GetStudentAttendanceHistoryIncoming {
 
     private static final ZoneId ACCESS_ZONE = ZoneId.of("America/Bogota");
     private static final int ON_TIME_TOLERANCE_MINUTES = 15;
+    private static final int MIN_SEARCH_LENGTH = 3;
+    private static final int MAX_SEARCH_RESULTS = 20;
 
     private final double threshold;
     private final AccessCheckInPort accessCheckInPort;
     private final ListAttendanceLogsPort listAttendanceLogsPort;
     private final GetStudentAttendanceHistoryPort getStudentAttendanceHistoryPort;
+    private final Clock clock;
 
 
+    @Autowired
     public AccessService(@Value("${scoolfy.registry.biometric-threshold}") double threshold,
                          AccessCheckInPort accessCheckInPort, ListAttendanceLogsPort listAttendanceLogsPort,
                          GetStudentAttendanceHistoryPort getStudentAttendanceHistoryPort) {
+        this(threshold, accessCheckInPort, listAttendanceLogsPort, getStudentAttendanceHistoryPort, Clock.systemUTC());
+    }
+
+    AccessService(final double threshold,
+                  final AccessCheckInPort accessCheckInPort, final ListAttendanceLogsPort listAttendanceLogsPort,
+                  final GetStudentAttendanceHistoryPort getStudentAttendanceHistoryPort, final Clock clock) {
+        this.clock = clock;
         this.threshold = threshold;
         this.accessCheckInPort = accessCheckInPort;
         this.listAttendanceLogsPort = listAttendanceLogsPort;
@@ -63,27 +86,98 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
                 )
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontro coincidencia biometrica"));
 
-        Student student = accessCheckInPort.findStudent(studentId);
-        Campus campus = accessCheckInPort.findCampus(request.campusId());
-        Grade grade = student.getGradeGroup();
-        User user = student.getIdUser();
+        return registerEntry(studentId, request.campusId(), EntryMethod.BIOMETRIC, null, null, null);
+    }
 
-        Instant entryTime = Instant.now();
+    @Override
+    @Transactional
+    public AccessCheckInResponse manualCheckIn(final ManualCheckInRequest request, final String recordedByUsername) {
+        User recordedBy = accessCheckInPort.findUserByUsername(recordedByUsername);
+        String note = request.note() == null || request.note().isBlank() ? null : request.note().trim();
+        return registerEntry(request.studentId(), request.campusId(), EntryMethod.MANUAL, recordedBy,
+                request.reason(), note);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<StudentLookupDto> searchStudents(final String query) {
+        String safeQuery = query == null ? "" : query.trim();
+        if (safeQuery.length() < MIN_SEARCH_LENGTH) {
+            return List.of();
+        }
+        return accessCheckInPort.searchActiveStudents(safeQuery, MAX_SEARCH_RESULTS)
+                .stream()
+                .map(student -> new StudentLookupDto(
+                        student.getId(),
+                        fullName(student.getIdUser()),
+                        student.getGradeGroup().getGradeUnit(),
+                        student.getGradeGroup().getGroupUnit(),
+                        last4(student.getIdUser().getIdentification()),
+                        accessCheckInPort.hasBiometric(student.getIdUser())
+                ))
+                .toList();
+    }
+
+    /**
+     * Registra el ingreso del dia o devuelve el ya existente. La restriccion unica
+     * (estudiante, fecha) cubre lecturas simultaneas que pasen la consulta previa.
+     */
+    private AccessCheckInResponse registerEntry(
+            final Integer studentId,
+            final Integer campusId,
+            final EntryMethod method,
+            final User recordedBy,
+            final ManualEntryReason reason,
+            final String note
+    ) {
+        Student student = accessCheckInPort.findStudent(studentId);
+        Instant entryTime = Instant.now(clock);
+        LocalDate today = LocalDate.ofInstant(entryTime, ACCESS_ZONE);
+
+        Optional<AccessLog> existing = accessCheckInPort.findEntry(studentId, today);
+        if (existing.isPresent()) {
+            return toResponse(CheckInResult.ALREADY_REGISTERED, student, existing.get());
+        }
+
+        Campus campus = accessCheckInPort.findCampus(campusId);
+        Grade grade = student.getGradeGroup();
         LocalTime expectedTime = grade.getDefaultEntryTime() == null
                 ? Constant.DEFAULT_ENTRY_TIME
                 : grade.getDefaultEntryTime();
-        AccessStatus status = resolveStatus(LocalTime.ofInstant(entryTime, ACCESS_ZONE), expectedTime);
 
-        accessCheckInPort.saveLog(student, campus, entryTime, expectedTime, status);
+        AccessLog log = new AccessLog();
+        log.setStudent(student);
+        log.setCampus(campus);
+        log.setEntryTime(entryTime);
+        log.setEntryDate(today);
+        log.setExpectedTime(expectedTime);
+        log.setStatus(resolveStatus(LocalTime.ofInstant(entryTime, ACCESS_ZONE), expectedTime));
+        log.setMethod(method);
+        log.setRecordedBy(recordedBy);
+        log.setManualReason(reason);
+        log.setNote(note);
 
+        try {
+            return toResponse(CheckInResult.REGISTERED, student, accessCheckInPort.saveLog(log));
+        } catch (DataIntegrityViolationException ex) {
+            return accessCheckInPort.findCommittedEntry(studentId, today)
+                    .map(first -> toResponse(CheckInResult.ALREADY_REGISTERED, student, first))
+                    .orElseThrow(() -> ex);
+        }
+    }
+
+    private AccessCheckInResponse toResponse(final CheckInResult result, final Student student, final AccessLog log) {
+        Grade grade = student.getGradeGroup();
         return new AccessCheckInResponse(
+                result,
                 student.getId(),
-                fullName(user),
+                fullName(student.getIdUser()),
                 grade.getGradeUnit(),
                 grade.getGroupUnit(),
-                entryTime,
-                expectedTime,
-                status
+                log.getEntryTime(),
+                log.getExpectedTime(),
+                log.getStatus(),
+                log.getMethod()
         );
     }
 
@@ -152,6 +246,14 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
 
     private String nullable(final String value) {
         return value == null ? "" : value;
+    }
+
+    private String last4(final String identification) {
+        if (identification == null || identification.isBlank()) {
+            return "";
+        }
+        String trimmed = identification.trim();
+        return trimmed.length() <= 4 ? trimmed : trimmed.substring(trimmed.length() - 4);
     }
 
     private byte[] decodeBase64Png(final String value) {

@@ -21,16 +21,18 @@ import com.scoolfy.api.registry.persistence.repository.CampusRepository;
 import com.scoolfy.api.registry.persistence.repository.FingerprintRepository;
 import com.scoolfy.api.registry.persistence.repository.GradeRepository;
 import com.scoolfy.api.registry.persistence.repository.StudentRepository;
+import com.scoolfy.api.registry.persistence.repository.UserRepository;
 import com.scoolfy.api.registry.util.FingerPrintMatcherUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -47,6 +49,7 @@ public class AccessAdapter implements AccessCheckInPort, ListAttendanceLogsPort,
     private final GradeRepository gradeRepository;
     private final CampusRepository campusRepository;
     private final AccessLogRepository accessLogRepository;
+    private final UserRepository userRepository;
 
     @Override
     public List<FingerPrintMatcherUtil.Subject> loadConsolidatedCandidates(final String grade, final String group) {
@@ -78,20 +81,38 @@ public class AccessAdapter implements AccessCheckInPort, ListAttendanceLogsPort,
     }
 
     @Override
-    public void saveLog(
-            final Student student,
-            final Campus campus,
-            final Instant entryTime,
-            final LocalTime expectedTime,
-            final AccessStatus status
-    ) {
-        AccessLog accessLog = new AccessLog();
-        accessLog.setStudent(student);
-        accessLog.setCampus(campus);
-        accessLog.setEntryTime(entryTime);
-        accessLog.setExpectedTime(expectedTime);
-        accessLog.setStatus(status);
-        accessLogRepository.save(accessLog);
+    public User findUserByUsername(final String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontro el usuario"));
+    }
+
+    @Override
+    public Optional<AccessLog> findEntry(final Integer studentId, final LocalDate entryDate) {
+        return accessLogRepository.findByStudentIdAndEntryDate(studentId, entryDate);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public Optional<AccessLog> findCommittedEntry(final Integer studentId, final LocalDate entryDate) {
+        return accessLogRepository.findByStudentIdAndEntryDate(studentId, entryDate);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public AccessLog saveLog(final AccessLog accessLog) {
+        return accessLogRepository.saveAndFlush(accessLog);
+    }
+
+    @Override
+    public List<Student> searchActiveStudents(final String query, final int limit) {
+        PageRequest pageable = PageRequest.of(0, limit,
+                Sort.by("idUser.firstLastName", "idUser.firstName"));
+        return studentRepository.searchAdvanced(query, null, null, Boolean.TRUE, pageable).getContent();
+    }
+
+    @Override
+    public boolean hasBiometric(final User user) {
+        return fingerprintRepository.existsByIdUser(user);
     }
 
     @Override
