@@ -6,6 +6,7 @@ import com.scoolfy.api.registry.access.application.dto.AttendanceLogDto;
 import com.scoolfy.api.registry.access.application.dto.AttendancePageResponse;
 import com.scoolfy.api.registry.access.application.dto.StudentSnapshotDto;
 import com.scoolfy.api.registry.access.domain.model.AccessStatus;
+import com.scoolfy.api.registry.access.domain.model.EntryMethod;
 import com.scoolfy.api.registry.access.domain.port.out.AccessCheckInPort;
 import com.scoolfy.api.registry.access.domain.port.out.GetStudentAttendanceHistoryPort;
 import com.scoolfy.api.registry.access.domain.port.out.ListAttendanceLogsPort;
@@ -121,6 +122,7 @@ public class AccessAdapter implements AccessCheckInPort, ListAttendanceLogsPort,
             final List<String> grades,
             final List<String> groups,
             final List<AccessStatus> statuses,
+            final EntryMethod method,
             final String sortBy,
             final String sortDir,
             final int page,
@@ -134,8 +136,8 @@ public class AccessAdapter implements AccessCheckInPort, ListAttendanceLogsPort,
                 : Sort.by(direction, "entryTime");
         PageRequest pageable = PageRequest.of(page, size, sort);
 
-        Page<AccessLog> logs = accessLogRepository.search(from, to, grades, groups, statuses, pageable);
-        List<Object[]> counts = accessLogRepository.countByStatus(from, to, grades, groups, statuses);
+        Page<AccessLog> logs = accessLogRepository.search(from, to, grades, groups, statuses, method, pageable);
+        List<Object[]> counts = accessLogRepository.countByStatus(from, to, grades, groups, statuses, method);
 
         long ontime = counts.stream()
                 .filter(row -> row[0] == AccessStatus.ON_TIME || row[0] == AccessStatus.EARLY)
@@ -199,7 +201,10 @@ public class AccessAdapter implements AccessCheckInPort, ListAttendanceLogsPort,
                         Integer.parseInt(grade.getGroupUnit())
                 ),
                 log.getEntryTime(),
-                log.getStatus() == AccessStatus.LATE ? "late" : "ontime"
+                log.getStatus() == AccessStatus.LATE ? "late" : "ontime",
+                log.getMethod(),
+                log.getManualReason(),
+                log.getRecordedBy() == null ? null : log.getRecordedBy().getUsername()
         );
     }
 

@@ -1,5 +1,8 @@
 package com.scoolfy.api.registry.access.application.dto;
 
+import com.scoolfy.api.registry.access.domain.model.EntryMethod;
+import com.scoolfy.api.registry.access.domain.model.ManualEntryReason;
+
 import java.time.Instant;
 
 public record AttendanceLogDto(
@@ -7,6 +10,9 @@ public record AttendanceLogDto(
         String studentId,
         StudentSnapshotDto studentSnapshot,
         Instant arrived,
-        String timing
+        String timing,
+        EntryMethod method,
+        ManualEntryReason manualReason,
+        String recordedBy
 ) {
 }
