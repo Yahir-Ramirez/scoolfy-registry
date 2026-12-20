@@ -1,5 +1,7 @@
 package com.scoolfy.api.registry.application.service;
 
+import com.scoolfy.api.registry.consent.application.BiometricConsentService;
+
 import com.scoolfy.api.registry.application.dto.PageResponse;
 import com.scoolfy.api.registry.application.dto.RegisteredStudentDto;
 import com.scoolfy.api.registry.application.dto.StudentDetailDto;
@@ -25,6 +27,7 @@ public class StudentService implements GetAllStudentsIncoming, GetStudentByIdInc
     private final GetStudentByIdPort getStudentByIdPort;
     private final UpdateStudentPort updateStudentPort;
     private final DeleteStudentPort deleteStudentPort;
+    private final BiometricConsentService consentService;
 
     @Override
     public PageResponse<StudentSummaryDto> getAll(
@@ -69,11 +72,14 @@ public class StudentService implements GetAllStudentsIncoming, GetStudentByIdInc
 
     @Override
     public StudentDetailDto getById(final Integer id) {
-        return getStudentByIdPort.getById(id);
+        return getStudentByIdPort.getById(id).withConsent(consentService.summary(id));
     }
 
     @Override
     public RegisteredStudentDto update(final Integer id, final RegistryStudentUpdateRequest request) {
+        if (request.fingerprints() != null && !request.fingerprints().isEmpty()) {
+            consentService.requireGranted(id);
+        }
         return updateStudentPort.update(id, request);
     }
 

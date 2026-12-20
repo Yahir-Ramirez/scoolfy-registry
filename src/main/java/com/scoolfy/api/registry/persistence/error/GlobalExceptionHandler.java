@@ -1,6 +1,8 @@
 package com.scoolfy.api.registry.persistence.error;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.scoolfy.api.registry.auth.application.InvalidCredentialsException;
+import com.scoolfy.api.registry.consent.domain.ConsentRequiredException;
 import com.scoolfy.api.registry.domain.error.DomainException;
 import com.scoolfy.api.registry.domain.error.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -89,6 +91,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(ConsentRequiredException.class)
+    public ResponseEntity<ApiError> handleConsentRequired(
+            ConsentRequiredException ex,
+            HttpServletRequest request
+    ) {
+        return build(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), ConsentRequiredException.CODE, request);
+    }
+
     @ExceptionHandler(StudentAlreadyExistsException.class)
     public ResponseEntity<ApiError> handleStudentAlreadyExists(
             StudentAlreadyExistsException ex,
@@ -122,21 +132,28 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ApiError> build(HttpStatus status, String message, HttpServletRequest req) {
+        return build(status, message, null, req);
+    }
+
+    private ResponseEntity<ApiError> build(HttpStatus status, String message, String code, HttpServletRequest req) {
         ApiError apiError = new ApiError(
                 Instant.now(),
                 status.value(),
                 status.getReasonPhrase(),
                 message,
+                code,
                 req.getRequestURI()
         );
         return ResponseEntity.status(status).body(apiError);
     }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private record ApiError(
             Instant timestamp,
             int status,
             String error,
             String message,
+            String code,
             String path
     ) {
     }
