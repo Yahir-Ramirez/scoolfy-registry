@@ -37,13 +37,13 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
     private static final ZoneId ACCESS_ZONE = ZoneId.of("America/Bogota");
     private static final int ON_TIME_TOLERANCE_MINUTES = 15;
 
-    private final String threshold;
+    private final double threshold;
     private final AccessCheckInPort accessCheckInPort;
     private final ListAttendanceLogsPort listAttendanceLogsPort;
     private final GetStudentAttendanceHistoryPort getStudentAttendanceHistoryPort;
 
 
-    public AccessService(@Value("${scoolfy.registry.biometric-threshold}") String threshold,
+    public AccessService(@Value("${scoolfy.registry.biometric-threshold}") double threshold,
                          AccessCheckInPort accessCheckInPort, ListAttendanceLogsPort listAttendanceLogsPort,
                          GetStudentAttendanceHistoryPort getStudentAttendanceHistoryPort) {
         this.threshold = threshold;
@@ -59,7 +59,7 @@ public class AccessService implements AccessCheckInIncoming, ListAttendanceLogsI
         Integer studentId = FingerPrintMatcherUtil.identifyFingerprint(
                         capturedTemplate,
                         accessCheckInPort.loadConsolidatedCandidates(request.grade(), request.group()),
-                        Integer.parseInt(threshold)
+                        threshold
                 )
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontro coincidencia biometrica"));
 
