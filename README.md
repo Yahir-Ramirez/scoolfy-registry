@@ -57,6 +57,25 @@ El proyecto está organizado en capas siguiendo Clean Architecture:
 
 Devuelve una lista con estructura `RegistryStudentRequest`.
 
+## 🔐 Seguridad, migraciones y privacidad
+
+- **Autenticación:** `POST /auth/login` con `{ "username", "password" }` devuelve un JWT (8 h). El resto del API exige `Authorization: Bearer <token>`.
+- **Roles:** `ADMIN` accede a todo; `GATE` (portería) solo a `POST /access/check-in`, `POST /access/manual-check-in`, `GET /access/students/search`, `/catalog/**` y `/context/**`.
+- **Ingreso único diario:** un estudiante tiene como máximo un ingreso por día. Un segundo intento responde `result: ALREADY_REGISTERED` con la hora del primero.
+- **Autorización biométrica:** `POST /registry` exige el objeto `consent`. Ver [docs/PRIVACY.md](docs/PRIVACY.md).
+- **Migraciones:** Flyway (`src/main/resources/db/migration`). Hibernate solo valida el esquema (`ddl-auto=validate`).
+
+| Variable | Uso | Valor por defecto (solo desarrollo) |
+|---|---|---|
+| `JWT_SECRET` | Firma de tokens, 32 bytes o más | valor de desarrollo |
+| `JWT_EXPIRATION` | Vigencia del token | `8h` |
+| `CORS_ALLOWED_ORIGINS` | Orígenes permitidos, separados por coma | `http://localhost:4200,...` |
+| `SCOOLFY_ADMIN_PASSWORD` | Crea el usuario `admin` si no existe (vacío = no se crea) | `admin123` |
+| `SCOOLFY_GATE_PASSWORD` | Crea el usuario `gate` si no existe (vacío = no se crea) | `gate123` |
+| `DEFAULT_CAMPUS_ID` | Sede por defecto | `1` |
+
+En producción hay que definir `JWT_SECRET` y cambiar las contraseñas iniciales.
+
 ## ⚠️ Manejo de errores global
 
 Incluye manejo para:
