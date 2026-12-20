@@ -4,7 +4,6 @@ import com.machinezoo.sourceafis.FingerprintImage;
 import com.machinezoo.sourceafis.FingerprintImageOptions;
 import com.machinezoo.sourceafis.FingerprintMatcher;
 import com.machinezoo.sourceafis.FingerprintTemplate;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,9 +14,6 @@ public class FingerPrintMatcherUtil {
      * Synthetic row marker for the enrolled template used during fast identification.
      */
     public static final int CONSOLIDATED_SAMPLE_INDEX = 99;
-
-    @Value("${scoolfy.registry.biometric-threshold}")
-    private double THRESHOLD;
 
     private FingerPrintMatcherUtil() {
         /*
@@ -67,7 +63,7 @@ public class FingerPrintMatcherUtil {
     }
 
     public static Optional<Integer> identifyFingerprint(final byte[] capturedTemplateBytes, final List<Subject> candidates,
-                                                        final int threshold) {
+                                                        final double threshold) {
         FingerprintTemplate probe = new FingerprintTemplate(capturedTemplateBytes);
 
         FingerprintMatcher matcher = new FingerprintMatcher(probe);
