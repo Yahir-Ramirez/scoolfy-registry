@@ -1,5 +1,6 @@
 package com.scoolfy.api.registry.persistence.error;
 
+import com.scoolfy.api.registry.auth.application.InvalidCredentialsException;
 import com.scoolfy.api.registry.domain.error.DomainException;
 import com.scoolfy.api.registry.domain.error.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -78,6 +79,14 @@ public class GlobalExceptionHandler {
                 .orElse("Error en la validación");
 
         return build(HttpStatus.BAD_REQUEST, message, request);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiError> handleInvalidCredentials(
+            InvalidCredentialsException ex,
+            HttpServletRequest request
+    ) {
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
     }
 
     @ExceptionHandler(StudentAlreadyExistsException.class)
